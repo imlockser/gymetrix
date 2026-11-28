@@ -1,2 +1,30 @@
-# gymetrix
-Repository for the Gym Analytics
+# Gymetrix
+
+Gymetrix is a mobile-friendly workout journal for planning a weekly gym routine and seeing how your lifts change over time.
+
+- **Plan your week.** Choose exercises for each training day and arrange them in the order you do them.
+- **Log your sets.** Record the weight for each set. When you repeat a workout the following week, you can refer to your previous weights as you log.
+- **Track your progress.** Review your workout history and chart your lifts across all sessions or for a single weekday. Filter either chart by exercise.
+
+Your journal stays in your browser’s `localStorage`. You can export a JSON backup to move it to another browser or restore it later.
+
+## Tech stack
+
+Vue 3 and TypeScript power the interface, Chart.js renders the progress charts, and Vite handles local development and static builds.
+
+## Run locally
+
+```sh
+pnpm install
+pnpm dev
+```
+
+Open the local URL printed in the terminal.
+
+## Build for deployment
+
+```sh
+pnpm build
+```
+
+The static site is generated in `dist/` and can be hosted on GitHub Pages. Run `pnpm preview` to check the build locally.
