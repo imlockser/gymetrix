@@ -1,7 +1,7 @@
 import { deepEqual, equal, throws } from 'node:assert/strict'
 import { test } from 'node:test'
 import { isDate, mondayOf, shiftDate, weekday } from '../src/dates.ts'
-import { chartSeries, emptyJournal, listSessions, parseJournal, parseWeight, updateWeight } from '../src/journal.ts'
+import { calendarDay, chartSeries, emptyJournal, listSessions, parseJournal, parseWeight, updateWeight } from '../src/journal.ts'
 
 test('set weights propagate forward, preserving earlier sets and accepting decimal commas', () => {
   const sets = ['', '', '']
@@ -50,4 +50,23 @@ test('only valid versioned backups restore and retain omitted exercises in sessi
   throws(() => parseJournal(JSON.stringify({ ...journal, plans: { 0: ['push-up', 'push-up'] } })))
   throws(() => parseJournal(JSON.stringify({ ...journal, workouts: { '2026-02-30': journal.workouts['2026-11-23'] } })))
   throws(() => parseJournal(JSON.stringify({ ...journal, workouts: { '2026-11-23': [{ id: 'push-up', weights: [-1] }] } })))
+})
+
+test('missed workouts start with the schedule and exclude today and recorded sessions', () => {
+  const journal = emptyJournal()
+  journal.plans[0] = ['bench-press']
+  journal.planStarts = { 0: '2026-11-24' }
+  equal(calendarDay(journal, '2026-11-23', '2026-12-08').count, 0)
+  equal(calendarDay(journal, '2026-11-23', '2026-12-08').missed, false)
+  equal(calendarDay(journal, '2026-11-30', '2026-12-08').missed, true)
+  equal(calendarDay(journal, '2026-11-30', '2026-11-30').missed, false)
+  equal(calendarDay(journal, '2026-12-14', '2026-12-08').missed, false)
+  equal(calendarDay(journal, '2026-12-01', '2026-12-08').count, 0)
+  journal.workouts['2026-11-30'] = [{ id: 'bench-press', weights: [] }]
+  equal(calendarDay(journal, '2026-11-30', '2026-12-08').missed, true)
+  journal.workouts['2026-11-30'] = [{ id: 'bench-press', weights: [0] }]
+  equal(calendarDay(journal, '2026-11-30', '2026-12-08').missed, false)
+  equal(calendarDay(journal, '2026-11-30', '2026-12-08').saved, true)
+  deepEqual(parseJournal(JSON.stringify(journal)), journal)
+  throws(() => parseJournal(JSON.stringify({ ...journal, planStarts: { 0: '2026-02-30' } })))
 })

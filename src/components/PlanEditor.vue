@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import ExerciseDemo from './ExerciseDemo.vue'
 import { computed, ref } from 'vue'
 import { Check, ChevronDown, ChevronUp, Dumbbell, ListOrdered, Plus, Search, X } from '@lucide/vue'
 import { exerciseGroup, exerciseName, locale, t } from '../i18n.ts'
-import { exerciseIds, type ExerciseId } from '../journal.ts'
+import { catalog, exerciseIds, type ExerciseId } from '../journal.ts'
 
 defineProps<{ error: string }>()
 const plan = defineModel<ExerciseId[]>({ required: true })
@@ -12,6 +13,12 @@ const matches = computed(() => {
   const query = search.value.trim().toLocaleLowerCase(locale.value)
   return exerciseIds.filter(id => `${exerciseName(id)} ${exerciseGroup(id)}`.toLocaleLowerCase(locale.value).includes(query))
 })
+const muscleGroups = ['chest', 'back', 'legs', 'shoulders', 'arms', 'abs'] as const
+const groupedMatches = computed(() => muscleGroups.flatMap(group => {
+  const ids = matches.value.filter(id => catalog[id] === group)
+    .sort((a, b) => exerciseName(a).localeCompare(exerciseName(b), locale.value))
+  return ids.length ? [{ group, name: exerciseGroup(ids[0]!), ids }] : []
+}))
 
 function toggle(id: ExerciseId) {
   plan.value = plan.value.includes(id) ? plan.value.filter(item => item !== id) : [...plan.value, id]
@@ -43,6 +50,7 @@ function move(index: number, offset: number) {
       <li v-for="(id, index) in plan" :key="id">
         <span class="order-number">{{ index + 1 }}</span>
         <span class="ordered-name">{{ exerciseName(id) }}</span>
+        <ExerciseDemo :id="id" />
         <div class="order-actions">
           <button class="icon-button" type="button" :aria-label="t('moveUp', { exercise: exerciseName(id) })"
             :disabled="index === 0" @click="move(index, -1)">
@@ -68,14 +76,19 @@ function move(index: number, offset: number) {
         <input v-model="search" type="search" :placeholder="t('searchExercises')" />
       </label>
     </div>
-    <div v-if="matches.length" class="catalog-grid">
-      <button v-for="id in matches" :key="id" type="button" class="exercise-choice"
-        :aria-pressed="plan.includes(id)" @click="toggle(id)">
-        <Dumbbell :size="19" />
-        <span><strong>{{ exerciseName(id) }}</strong><small>{{ exerciseGroup(id) }}</small></span>
-        <Check v-if="plan.includes(id)" :size="18" class="choice-mark" />
-        <Plus v-else :size="18" class="choice-mark" />
-      </button>
+    <div v-if="groupedMatches.length" class="catalog-groups">
+      <section v-for="{ group, name, ids } in groupedMatches" :key="group" :aria-labelledby="`catalog-${group}`">
+        <h4 :id="`catalog-${group}`" class="catalog-group-title">{{ name }} <span>{{ ids.length }}</span></h4>
+        <div class="catalog-grid">
+          <button v-for="id in ids" :key="id" type="button" class="exercise-choice"
+            :aria-pressed="plan.includes(id)" @click="toggle(id)">
+            <Dumbbell :size="19" />
+            <span><strong>{{ exerciseName(id) }}</strong><small>{{ exerciseGroup(id) }}</small></span>
+            <Check v-if="plan.includes(id)" :size="18" class="choice-mark" />
+            <Plus v-else :size="18" class="choice-mark" />
+          </button>
+        </div>
+      </section>
     </div>
     <p v-else class="muted">{{ t('noSearchResults') }}</p>
 

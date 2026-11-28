@@ -1,4 +1,5 @@
 import { ref, shallowRef } from 'vue'
+import { todayDate } from './dates.ts'
 import { emptyJournal, parseJournal, type ExerciseEntry, type ExerciseId, type Journal } from './journal.ts'
 
 const storageKey = 'gymetrix:journal'
@@ -18,7 +19,21 @@ export class StorageError extends Error {
 
 function readJournal() {
   const raw = localStorage.getItem(storageKey)
-  return raw === null ? emptyJournal() : parseJournal(raw)
+  const current = raw === null ? emptyJournal() : parseJournal(raw)
+  if (initializePlanStarts(current)) localStorage.setItem(storageKey, JSON.stringify(current))
+  return current
+}
+
+function initializePlanStarts(current: Journal) {
+  let migrated = false
+  for (const [day, plan] of Object.entries(current.plans)) {
+    if (plan?.length && !current.planStarts?.[Number(day)]) {
+      current.planStarts ??= {}
+      current.planStarts[Number(day)] = todayDate()
+      migrated = true
+    }
+  }
+  return migrated
 }
 
 function refresh() {
@@ -64,6 +79,9 @@ export function savePlan(day: number, plan: ExerciseId[], previous: ExerciseId[]
       throw new StorageError('planConflict')
     }
     current.plans[day] = [...plan]
+    current.planStarts ??= {}
+    if (plan.length && !previous.length) current.planStarts[day] = todayDate()
+    if (!plan.length) delete current.planStarts[day]
   })
 }
 
@@ -82,5 +100,6 @@ export function exportBackup() {
 }
 
 export function restoreBackup(backup: Journal) {
+  initializePlanStarts(backup)
   writeJournal(backup)
 }

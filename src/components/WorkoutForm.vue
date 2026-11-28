@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ExerciseDemo from './ExerciseDemo.vue'
 import { computed, ref, watch } from 'vue'
 import { ClipboardList, Dumbbell, Minus, Plus, Save } from '@lucide/vue'
 import { exerciseGroup, exerciseName, formatInputWeight, formatWeight, locale, t } from '../i18n.ts'
@@ -156,6 +157,8 @@ function submit(event: SubmitEvent) {
           </button>
         </div>
       </div>
+
+      <ExerciseDemo :id="id" />
 
       <p v-if="previousWeights(id).length" class="last-week">
         {{ t('lastWeekWeights', { weights: previousWeights(id).map(formatWeight).join(' / '), unit: t('kg') }) }}

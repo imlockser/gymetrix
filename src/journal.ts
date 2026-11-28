@@ -1,6 +1,15 @@
 import { dateNumber, isDate, weekday } from './dates.ts'
 
 export const catalog = {
+  'assisted-pull-up': 'back',
+  'barbell-curl': 'arms',
+  'leg-extension': 'legs',
+  'pec-deck': 'chest',
+  'incline-machine-press': 'chest',
+  'rope-triceps-pushdown': 'arms',
+  'dumbbell-shoulder-press': 'shoulders',
+  'lying-barbell-triceps-extension': 'arms',
+  'machine-calf-raise': 'legs',
   'bench-press': 'chest',
   'incline-press': 'chest',
   'chest-fly': 'chest',
@@ -40,6 +49,7 @@ export interface Session {
 export interface Journal {
   version: 1
   plans: Partial<Record<number, ExerciseId[]>>
+  planStarts?: Partial<Record<number, string>>
   workouts: Partial<Record<string, ExerciseEntry[]>>
 }
 
@@ -101,7 +111,24 @@ export function parseJournal(raw: string): Journal {
     }
     journal.workouts[date] = entries
   }
+  if (data.planStarts !== undefined) {
+    if (!isObject(data.planStarts)) throw new Error('Invalid plan start dates.')
+    journal.planStarts = {}
+    for (const [day, start] of Object.entries(data.planStarts)) {
+      if (!/^[0-6]$/.test(day) || !isDate(start)) throw new Error('Invalid plan start date.')
+      journal.planStarts[Number(day)] = start
+    }
+  }
   return journal
+}
+
+export function calendarDay(journal: Journal, date: string, today: string) {
+  const day = weekday(date)
+  const start = journal.planStarts?.[day]
+  const plannedCount = start && date >= start ? journal.plans[day]?.length ?? 0 : 0
+  const recordedCount = journal.workouts[date]?.filter(entry => entry.weights.length > 0).length ?? 0
+  return { date, count: recordedCount || plannedCount, saved: recordedCount > 0,
+    missed: date < today && plannedCount > 0 && recordedCount === 0 }
 }
 
 export function listSessions(journal: Journal, day?: number): Session[] {
