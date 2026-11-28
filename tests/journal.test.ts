@@ -70,3 +70,21 @@ test('missed workouts start with the schedule and exclude today and recorded ses
   deepEqual(parseJournal(JSON.stringify(journal)), journal)
   throws(() => parseJournal(JSON.stringify({ ...journal, planStarts: { 0: '2026-02-30' } })))
 })
+
+test('cardio duration survives backup and counts as a workout without adding weight chart points', () => {
+  const journal = emptyJournal()
+  journal.plans[0] = ['cardio']
+  journal.planStarts = { 0: '2026-11-23' }
+  journal.workouts['2026-11-23'] = [{ id: 'cardio', weights: [], durationMinutes: 25.5 }]
+  deepEqual(parseJournal(JSON.stringify(journal)), journal)
+  equal(calendarDay(journal, '2026-11-23', '2026-11-24').saved, true)
+  equal(calendarDay(journal, '2026-11-23', '2026-11-24').missed, false)
+  const sessions = listSessions(journal)
+  equal(sessions.length, 1)
+  equal(chartSeries(sessions).size, 0)
+  for (const durationMinutes of [0, -1, 1441, '30']) {
+    throws(() => parseJournal(JSON.stringify({ ...journal, workouts: { '2026-11-23': [{ id: 'cardio', weights: [], durationMinutes }] } })))
+  }
+  journal.workouts['2026-11-23']!.push({ id: 'bench-press', weights: [50] })
+  equal(chartSeries(listSessions(journal)).get('bench-press')?.[0]?.y, 50)
+})

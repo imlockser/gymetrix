@@ -2,6 +2,16 @@ import type { Dictionary } from './en.ts'
 
 export default {
   text: {
+    previousDays: 'Predchádzajúce dni',
+    nextDays: 'Nasledujúce dni',
+    previousMonth: 'Predchádzajúci mesiac',
+    nextMonth: 'Nasledujúci mesiac',
+    swipeDays: 'Potiahni pre ďalšie dni',
+    cardio: "Kardio",
+    durationMinutes: "Čas (minúty)",
+    invalidDuration: "Zadaj čas väčší ako 0 a najviac 1440 minút.",
+    chooseDate: "Vybrať dátum",
+    muscleFilter: "Svalová skupina",
     missedWorkout: 'Vynechané',
     trainingDay: 'Tréning',
     viewTechnique: 'Technika cviku',
@@ -96,9 +106,11 @@ export default {
     workoutConflict: 'Záznam sa zmenil na inej karte alebo po importe. Znova otvor tento deň.',
   },
   groups: {
+    cardio: "Kardio",
     chest: 'Hrudník', back: 'Chrbát', legs: 'Nohy', shoulders: 'Ramená', arms: 'Paže', abs: 'Brucho',
   },
   exercises: {
+    cardio: "Kardio",
     'assisted-pull-up': 'Zhyby s dopomocou na stroji',
     'barbell-curl': 'Bicepsový zdvih s veľkou činkou',
     'leg-extension': 'Predkopávanie v sede',

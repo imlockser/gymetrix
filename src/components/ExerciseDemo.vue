@@ -5,7 +5,7 @@ import { exerciseName, t } from '../i18n.ts'
 import { exerciseMedia } from '../exerciseMedia.ts'
 import type { ExerciseId } from '../journal.ts'
 
-defineProps<{ id: ExerciseId }>()
+defineProps<{ id: Exclude<ExerciseId, 'cardio'> }>()
 const dialog = ref<HTMLDialogElement>()
 const playing = ref(false)
 const failed = ref(false)

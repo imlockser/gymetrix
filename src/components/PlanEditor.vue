@@ -9,11 +9,13 @@ defineProps<{ error: string }>()
 const plan = defineModel<ExerciseId[]>({ required: true })
 const emit = defineEmits<{ save: []; cancel: [] }>()
 const search = ref('')
+const groupFilter = ref('')
+const groupChoices = computed(() => muscleGroups.map(group => ({ group, name: exerciseGroup(exerciseIds.find(id => catalog[id] === group)!) })))
 const matches = computed(() => {
   const query = search.value.trim().toLocaleLowerCase(locale.value)
-  return exerciseIds.filter(id => `${exerciseName(id)} ${exerciseGroup(id)}`.toLocaleLowerCase(locale.value).includes(query))
+  return exerciseIds.filter(id => (!groupFilter.value || catalog[id] === groupFilter.value) && `${exerciseName(id)} ${exerciseGroup(id)}`.toLocaleLowerCase(locale.value).includes(query))
 })
-const muscleGroups = ['chest', 'back', 'legs', 'shoulders', 'arms', 'abs'] as const
+const muscleGroups = ['chest', 'back', 'legs', 'shoulders', 'arms', 'abs', 'cardio'] as const
 const groupedMatches = computed(() => muscleGroups.flatMap(group => {
   const ids = matches.value.filter(id => catalog[id] === group)
     .sort((a, b) => exerciseName(a).localeCompare(exerciseName(b), locale.value))
@@ -50,7 +52,7 @@ function move(index: number, offset: number) {
       <li v-for="(id, index) in plan" :key="id">
         <span class="order-number">{{ index + 1 }}</span>
         <span class="ordered-name">{{ exerciseName(id) }}</span>
-        <ExerciseDemo :id="id" />
+        <ExerciseDemo v-if="id !== 'cardio'" :id="id" />
         <div class="order-actions">
           <button class="icon-button" type="button" :aria-label="t('moveUp', { exercise: exerciseName(id) })"
             :disabled="index === 0" @click="move(index, -1)">
@@ -76,6 +78,9 @@ function move(index: number, offset: number) {
         <input v-model="search" type="search" :placeholder="t('searchExercises')" />
       </label>
     </div>
+    <label class="muscle-filter">{{ t('muscleFilter') }}
+      <select v-model="groupFilter"><option value="">{{ t('allExercises') }}</option><option v-for="item in groupChoices" :key="item.group" :value="item.group">{{ item.name }}</option></select>
+    </label>
     <div v-if="groupedMatches.length" class="catalog-groups">
       <section v-for="{ group, name, ids } in groupedMatches" :key="group" :aria-labelledby="`catalog-${group}`">
         <h4 :id="`catalog-${group}`" class="catalog-group-title">{{ name }} <span>{{ ids.length }}</span></h4>

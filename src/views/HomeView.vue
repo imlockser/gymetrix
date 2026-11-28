@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { CalendarDays, Check, ChevronLeft, ChevronRight, Dumbbell, Minus, Plus } from '@lucide/vue'
+import { CalendarDays, Check, Dumbbell, Minus, Plus } from '@lucide/vue'
 import ProgressChart from '../components/ProgressChart.vue'
+import DatePicker from '../components/DatePicker.vue'
 import WorkoutHistory from '../components/WorkoutHistory.vue'
 import { isDate, mondayOf, shiftDate, todayDate } from '../dates.ts'
 import { formatDate, t, weekdayName, weekRange } from '../i18n.ts'
@@ -16,6 +17,15 @@ const thisWeek = mondayOf(today)
 const monday = computed(() => isDate(route.query.week) ? mondayOf(route.query.week) : thisWeek)
 const sessions = computed(() => listSessions(journal.value))
 const todayRecorded = computed(() => calendarDay(journal.value, today, today).saved)
+const weekGrid = ref<HTMLElement>()
+function positionWeek() {
+  const grid = weekGrid.value
+  const current = grid?.querySelector<HTMLElement>('.day-card--today')
+  if (grid) grid.scrollTo({ left: current ? current.offsetLeft - grid.offsetLeft - 3 : 0 })
+
+}
+watch(monday, () => nextTick(positionWeek))
+onMounted(positionWeek)
 const days = computed(() => Array.from({ length: 7 }, (_, index) => {
   const date = shiftDate(monday.value, index)
   return calendarDay(journal.value, date, today)
@@ -24,6 +34,9 @@ const days = computed(() => Array.from({ length: 7 }, (_, index) => {
 function navigateWeek(offset: number) {
   const week = offset === 0 ? thisWeek : shiftDate(monday.value, offset * 7)
   if (isDate(week)) router.replace({ name: 'home', query: week === thisWeek ? {} : { week } })
+}
+function chooseDate(date: string) {
+  if (isDate(date)) router.replace({ name: 'home', query: mondayOf(date) === thisWeek ? {} : { week: mondayOf(date) } })
 }
 </script>
 
@@ -50,16 +63,12 @@ function navigateWeek(offset: number) {
         <button v-if="monday !== thisWeek" class="button subtle" type="button" @click="navigateWeek(0)">
           {{ t('thisWeek') }}
         </button>
-        <button type="button" class="icon-button" :aria-label="t('previousWeek')" @click="navigateWeek(-1)">
-          <ChevronLeft :size="19" />
-        </button>
-        <button type="button" class="icon-button" :aria-label="t('nextWeek')" @click="navigateWeek(1)">
-          <ChevronRight :size="19" />
-        </button>
+        <DatePicker :value="monday" @select="chooseDate" />
       </div>
     </div>
 
-    <div class="week-grid">
+    <div class="week-carousel">
+    <div ref="weekGrid" class="week-grid" tabindex="0" :aria-label="t('schedule')">
       <RouterLink
         v-for="day in days" :key="day.date" class="day-card"
         :class="{ 'day-card--today': day.date === today, 'day-card--active': day.saved || day.count > 0, 'day-card--empty': !day.saved && !day.count, 'day-card--missed': day.missed }"
@@ -82,6 +91,7 @@ function navigateWeek(offset: number) {
         <span v-if="day.count && !day.missed" class="day-exercise-count">{{ t('exerciseCount', { count: day.count }) }}</span>
         <span class="sr-only">{{ weekdayName(day.date) }}, {{ formatDate(day.date) }}</span>
       </RouterLink>
+    </div>
     </div>
   </section>
 

@@ -1,5 +1,15 @@
 const en = {
   text: {
+    previousDays: 'Previous days',
+    nextDays: 'Next days',
+    previousMonth: 'Previous month',
+    nextMonth: 'Next month',
+    swipeDays: 'Swipe to see other days',
+    cardio: "Cardio",
+    durationMinutes: "Duration (minutes)",
+    invalidDuration: "Enter a duration greater than 0 and up to 1440 minutes.",
+    chooseDate: "Choose date",
+    muscleFilter: "Muscle group",
     missedWorkout: 'Missed',
     trainingDay: 'Training',
     viewTechnique: 'View technique',
@@ -94,9 +104,11 @@ const en = {
     workoutConflict: 'The workout changed in another tab or after an import. Reopen this day.',
   },
   groups: {
+    cardio: "Cardio",
     chest: 'Chest', back: 'Back', legs: 'Legs', shoulders: 'Shoulders', arms: 'Arms', abs: 'Abs',
   },
   exercises: {
+    cardio: "Cardio",
     'assisted-pull-up': 'Assisted pull-up',
     'barbell-curl': 'Barbell biceps curl',
     'leg-extension': 'Seated leg extension',

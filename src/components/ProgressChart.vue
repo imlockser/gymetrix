@@ -12,7 +12,7 @@ import { theme } from '../preferences.ts'
 
 ChartJS.register(LineElement, LinearScale, PointElement, Tooltip)
 
-const props = defineProps<{ title: string; sessions: Session[] }>()
+const props = defineProps<{ title: string; sessions: Session[]; collapsible?: boolean }>()
 const titleId = useId()
 const expanded = ref(false)
 const filter = ref<ExerciseId | ''>('')
@@ -114,7 +114,7 @@ const options = computed<ChartOptions<'line'>>(() => ({
 
 <template>
   <section class="panel data-panel" :aria-labelledby="titleId">
-    <button type="button" class="chart-toggle" :aria-expanded="expanded" :aria-controls="`${titleId}-content`" @click="expanded = !expanded">
+    <button type="button" :disabled="!collapsible" class="chart-toggle" :aria-expanded="collapsible ? expanded : undefined" :aria-controls="`${titleId}-content`" @click="expanded = !expanded">
       <span class="panel-heading">
         <span class="panel-icon"><TrendingUp :size="19" /></span>
         <span>
@@ -122,9 +122,9 @@ const options = computed<ChartOptions<'line'>>(() => ({
           <span class="chart-toggle-subtitle">{{ t('chartMetric', { unit: t('kg') }) }}</span>
         </span>
       </span>
-      <ChevronDown :size="19" class="chart-toggle-chevron" :class="{ 'is-expanded': expanded }" />
+      <ChevronDown v-if="collapsible" :size="19" class="chart-toggle-chevron" :class="{ 'is-expanded': expanded }" />
     </button>
-    <div v-if="expanded" :id="`${titleId}-content`" class="chart-content">
+    <div v-if="!collapsible || expanded" :id="`${titleId}-content`" class="chart-content">
     <div class="panel-head chart-head">
       <label class="select-wrap">
         <span class="sr-only">{{ t('exerciseFilter') }}</span>

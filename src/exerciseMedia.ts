@@ -84,4 +84,4 @@ export const exerciseMedia = {
     "id": "TFqbd8t",
     "name": "crunch floor"
   }
-} satisfies Record<ExerciseId, { id: string; name: string }>
+} satisfies Record<Exclude<ExerciseId, 'cardio'>, { id: string; name: string }>

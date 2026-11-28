@@ -101,6 +101,6 @@ onUnmounted(() => window.removeEventListener('beforeunload', beforeUnload))
   <div v-if="ids.length || sessions.length" class="day-layout" :class="{ 'day-layout--chart-only': !ids.length }">
     <WorkoutForm v-if="ids.length" :date="date" :ids="ids" :entries="entries" :previous="previous"
       @dirty="workoutDirty = $event" @saved="entries = $event" />
-    <ProgressChart :title="t('dayProgress', { day: dayName })" :sessions="sessions" />
+    <ProgressChart collapsible :title="t('dayProgress', { day: dayName })" :sessions="sessions" />
   </div>
 </template>

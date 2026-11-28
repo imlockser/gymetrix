@@ -2,6 +2,16 @@ import type { Dictionary } from './en.ts'
 
 export default {
   text: {
+    previousDays: 'Предыдущие дни',
+    nextDays: 'Следующие дни',
+    previousMonth: 'Предыдущий месяц',
+    nextMonth: 'Следующий месяц',
+    swipeDays: 'Листай, чтобы увидеть другие дни',
+    cardio: "Кардио",
+    durationMinutes: "Время (минуты)",
+    invalidDuration: "Укажи время больше 0 и не более 1440 минут.",
+    chooseDate: "Выбрать дату",
+    muscleFilter: "Группа мышц",
     missedWorkout: 'Пропущено',
     trainingDay: 'Тренировка',
     viewTechnique: 'Техника выполнения',
@@ -96,9 +106,11 @@ export default {
     workoutConflict: 'Запись изменилась в другой вкладке или после импорта. Открой день заново.',
   },
   groups: {
+    cardio: "Кардио",
     chest: 'Грудь', back: 'Спина', legs: 'Ноги', shoulders: 'Плечи', arms: 'Руки', abs: 'Пресс',
   },
   exercises: {
+    cardio: "Кардио",
     'assisted-pull-up': 'Подтягивания в гравитроне',
     'barbell-curl': 'Подъём штанги на бицепс',
     'leg-extension': 'Разгибание голени сидя',
