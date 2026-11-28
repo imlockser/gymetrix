@@ -36,7 +36,7 @@ const titleId = useId()
         <ul>
           <li v-for="exercise in session.exercises" :key="exercise.id">
             <strong>{{ exerciseName(exercise.id) }}</strong>
-            <span>{{ exercise.weights.map(formatWeight).join(' / ') }} {{ t('kg') }}</span>
+            <span>{{ exercise.id === 'cardio' ? `${t('durationMinutes')}: ${formatWeight(exercise.durationMinutes ?? 0)}` : `${exercise.weights.map(formatWeight).join(' / ')} ${t('kg')}` }}</span>
           </li>
         </ul>
         <RouterLink class="text-link" :to="{ name: 'day', params: { date: session.date } }">

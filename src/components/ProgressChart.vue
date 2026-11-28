@@ -12,8 +12,9 @@ import { theme } from '../preferences.ts'
 
 ChartJS.register(LineElement, LinearScale, PointElement, Tooltip)
 
-const props = defineProps<{ title: string; sessions: Session[] }>()
+const props = defineProps<{ title: string; sessions: Session[]; collapsible?: boolean }>()
 const titleId = useId()
+const expanded = ref(false)
 const filter = ref<ExerciseId | ''>('')
 const series = computed(() => chartSeries(props.sessions))
 const choices = computed(() => exerciseIds.filter(id => series.value.has(id)))
@@ -113,14 +114,18 @@ const options = computed<ChartOptions<'line'>>(() => ({
 
 <template>
   <section class="panel data-panel" :aria-labelledby="titleId">
-    <div class="panel-head chart-head">
-      <div class="panel-heading">
+    <button type="button" :disabled="!collapsible" class="chart-toggle" :aria-expanded="collapsible ? expanded : undefined" :aria-controls="`${titleId}-content`" @click="expanded = !expanded">
+      <span class="panel-heading">
         <span class="panel-icon"><TrendingUp :size="19" /></span>
-        <div>
-          <h2 :id="titleId">{{ title }}</h2>
-          <p>{{ t('chartMetric', { unit: t('kg') }) }}</p>
-        </div>
-      </div>
+        <span>
+          <span :id="titleId" class="chart-toggle-title">{{ title }}</span>
+          <span class="chart-toggle-subtitle">{{ t('chartMetric', { unit: t('kg') }) }}</span>
+        </span>
+      </span>
+      <ChevronDown v-if="collapsible" :size="19" class="chart-toggle-chevron" :class="{ 'is-expanded': expanded }" />
+    </button>
+    <div v-if="!collapsible || expanded" :id="`${titleId}-content`" class="chart-content">
+    <div class="panel-head chart-head">
       <label class="select-wrap">
         <span class="sr-only">{{ t('exerciseFilter') }}</span>
         <select v-model="filter" :disabled="!choices.length">
@@ -147,5 +152,6 @@ const options = computed<ChartOptions<'line'>>(() => ({
         <span :style="{ background: colorFor(id) }"></span>{{ exerciseName(id) }}
       </li>
     </ul>
+    </div>
   </section>
 </template>

@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import ExerciseDemo from './ExerciseDemo.vue'
 import { computed, ref, watch } from 'vue'
 import { ClipboardList, Dumbbell, Minus, Plus, Save } from '@lucide/vue'
 import { exerciseGroup, exerciseName, formatInputWeight, formatWeight, locale, t } from '../i18n.ts'
-import { maxSets, maxWeight, parseWeight, updateWeight, type ExerciseEntry, type ExerciseId } from '../journal.ts'
+import { hasRecordedData, maxSets, maxWeight, parseWeight, updateWeight, type ExerciseEntry, type ExerciseId } from '../journal.ts'
 import type { MessageKey } from '../locales/en.ts'
 import { saveWorkout, StorageError } from '../store.ts'
 
@@ -14,7 +15,7 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ dirty: [value: boolean]; saved: [entries: ExerciseEntry[]] }>()
 
-const rows = ref<{ id: ExerciseId; weights: string[] }[]>([])
+const rows = ref<{ id: ExerciseId; weights: string[]; duration: string }[]>([])
 const error = ref<MessageKey | ''>('')
 const success = ref(false)
 const invalidSet = ref<{ id: ExerciseId; number: number }>()
@@ -44,6 +45,7 @@ watch([() => props.ids, () => props.entries], ([ids, entries]) => {
     const recorded = baseline?.find(entry => entry.id === id)?.weights
     return {
       id,
+      duration: baseline?.find(entry => entry.id === id)?.durationMinutes?.toString() ?? '',
       weights: recorded?.length ? recorded.map(formatInputWeight) : Array<string>(previousWeights(id).length || 3).fill(''),
     }
   })
@@ -87,7 +89,17 @@ function submit(event: SubmitEvent) {
   success.value = false
   const form = event.currentTarget as HTMLFormElement
   const entries: ExerciseEntry[] = []
-  for (const { id, weights } of rows.value) {
+  for (const { id, weights, duration } of rows.value) {
+    if (id === 'cardio') {
+      const minutes = parseWeight(duration)
+      if (duration.trim() && (minutes === null || minutes <= 0 || minutes > 1440)) {
+        error.value = 'invalidDuration'
+        form.querySelector<HTMLInputElement>('#cardio-duration')?.focus()
+        return
+      }
+      entries.push({ id, weights: [], ...(duration.trim() ? { durationMinutes: minutes! } : {}) })
+      continue
+    }
     if (weights.every(weight => !weight.trim())) {
       entries.push({ id, weights: [] })
       continue
@@ -104,7 +116,7 @@ function submit(event: SubmitEvent) {
     }
     entries.push({ id, weights: values })
   }
-  if (!entries.some(entry => entry.weights.length)) {
+  if (!entries.some(hasRecordedData)) {
     error.value = 'workoutRequired'
     return
   }
@@ -134,7 +146,7 @@ function submit(event: SubmitEvent) {
       </div>
     </div>
 
-    <fieldset v-for="{ id, weights } in rows" :key="id" class="panel exercise-entry">
+    <fieldset v-for="({ id, weights, ...row }) in rows" :key="id" class="panel exercise-entry">
       <legend class="sr-only">{{ exerciseName(id) }}</legend>
       <div class="entry-head">
         <div class="panel-heading">
@@ -144,7 +156,7 @@ function submit(event: SubmitEvent) {
             <p>{{ exerciseGroup(id) }}</p>
           </div>
         </div>
-        <div class="stepper" role="group" :aria-label="t('setCountFor', { exercise: exerciseName(id) })">
+        <div v-if="id !== 'cardio'" class="stepper" role="group" :aria-label="t('setCountFor', { exercise: exerciseName(id) })">
           <button type="button" class="icon-button" :aria-label="t('removeSet', { exercise: exerciseName(id) })"
             :disabled="weights.length <= 1" @click="resize(weights, -1)">
             <Minus :size="16" />
@@ -157,11 +169,17 @@ function submit(event: SubmitEvent) {
         </div>
       </div>
 
+      <ExerciseDemo v-if="id !== 'cardio'" :id="id" />
+
       <p v-if="previousWeights(id).length" class="last-week">
         {{ t('lastWeekWeights', { weights: previousWeights(id).map(formatWeight).join(' / '), unit: t('kg') }) }}
       </p>
 
-      <div class="set-grid">
+      <label v-if="id === 'cardio'" class="set-field cardio-duration">
+        <span>{{ t('durationMinutes') }}</span>
+        <input id="cardio-duration" type="text" inputmode="decimal" :value="row.duration" @input="rows.find(item => item.id === id)!.duration = ($event.target as HTMLInputElement).value; dirty()" />
+      </label>
+      <div v-else class="set-grid">
         <label v-for="(_, index) in weights" :key="index" class="set-field">
           <span>{{ t('setNumber', { number: index + 1 }) }}</span>
           <span class="weight-input">

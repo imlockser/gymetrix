@@ -28,3 +28,9 @@ pnpm build
 ```
 
 The static site is generated in `dist/` and can be hosted on GitHub Pages. Run `pnpm preview` to check the build locally.
+
+## Exercise animations
+
+The technique viewer uses explicit ExerciseDB V1 media IDs for all catalog exercises. GIFs load from the ExerciseDB CDN only when the viewer is opened and are removed when it closes. It requires an internet connection and provides retry on failure. Reduced-motion preferences disable autoplay.
+
+Source: ExerciseDB V1 / AscendAPI, https://oss.exercisedb.dev/docs. The free V1 documentation specifies non-commercial use and attribution. Confirm an appropriate license before commercial distribution. The upstream demo API has strict rate limits; the app does not query it at runtime.

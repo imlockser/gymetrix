@@ -1,6 +1,16 @@
 import { dateNumber, isDate, weekday } from './dates.ts'
 
 export const catalog = {
+  cardio: 'cardio',
+  'assisted-pull-up': 'back',
+  'barbell-curl': 'arms',
+  'leg-extension': 'legs',
+  'pec-deck': 'chest',
+  'incline-machine-press': 'chest',
+  'rope-triceps-pushdown': 'arms',
+  'dumbbell-shoulder-press': 'shoulders',
+  'lying-barbell-triceps-extension': 'arms',
+  'machine-calf-raise': 'legs',
   'bench-press': 'chest',
   'incline-press': 'chest',
   'chest-fly': 'chest',
@@ -29,6 +39,7 @@ export const maxWeight = 9999.999
 
 export interface ExerciseEntry {
   id: ExerciseId
+  durationMinutes?: number
   weights: number[]
 }
 
@@ -40,6 +51,7 @@ export interface Session {
 export interface Journal {
   version: 1
   plans: Partial<Record<number, ExerciseId[]>>
+  planStarts?: Partial<Record<number, string>>
   workouts: Partial<Record<string, ExerciseEntry[]>>
 }
 
@@ -72,9 +84,14 @@ function isExerciseId(value: unknown): value is ExerciseId {
   return typeof value === 'string' && Object.hasOwn(catalog, value)
 }
 
+export function hasRecordedData(entry: ExerciseEntry) {
+  return entry.id === 'cardio' ? (entry.durationMinutes ?? 0) > 0 : entry.weights.length > 0
+}
+
 function isEntry(value: unknown): value is ExerciseEntry {
   return isObject(value) && isExerciseId(value.id)
     && Array.isArray(value.weights) && value.weights.length <= maxSets && value.weights.every(isWeight)
+    && (value.id === 'cardio' ? value.weights.length === 0 && (value.durationMinutes === undefined || (typeof value.durationMinutes === 'number' && value.durationMinutes > 0 && value.durationMinutes <= 1440 && isWeight(value.durationMinutes))) : value.durationMinutes === undefined)
 }
 
 function unique(items: unknown[]) {
@@ -96,19 +113,36 @@ export function parseJournal(raw: string): Journal {
   }
   for (const [date, entries] of Object.entries(data.workouts)) {
     if (!isDate(date) || !Array.isArray(entries) || !entries.every(isEntry)
-      || !unique(entries.map(entry => entry.id)) || !entries.some(entry => entry.weights.length)) {
+      || !unique(entries.map(entry => entry.id)) || !entries.some(hasRecordedData)) {
       throw new Error('Invalid workout entry.')
     }
     journal.workouts[date] = entries
   }
+  if (data.planStarts !== undefined) {
+    if (!isObject(data.planStarts)) throw new Error('Invalid plan start dates.')
+    journal.planStarts = {}
+    for (const [day, start] of Object.entries(data.planStarts)) {
+      if (!/^[0-6]$/.test(day) || !isDate(start)) throw new Error('Invalid plan start date.')
+      journal.planStarts[Number(day)] = start
+    }
+  }
   return journal
+}
+
+export function calendarDay(journal: Journal, date: string, today: string) {
+  const day = weekday(date)
+  const start = journal.planStarts?.[day]
+  const plannedCount = start && date >= start ? journal.plans[day]?.length ?? 0 : 0
+  const recordedCount = journal.workouts[date]?.filter(hasRecordedData).length ?? 0
+  return { date, count: recordedCount || plannedCount, saved: recordedCount > 0,
+    missed: date < today && plannedCount > 0 && recordedCount === 0 }
 }
 
 export function listSessions(journal: Journal, day?: number): Session[] {
   return Object.keys(journal.workouts)
     .sort().reverse()
     .flatMap(date => {
-      const exercises = journal.workouts[date]?.filter(exercise => exercise.weights.length)
+      const exercises = journal.workouts[date]?.filter(hasRecordedData)
       return exercises?.length && (day === undefined || weekday(date) === day)
         ? [{ date, exercises }]
         : []
@@ -119,6 +153,7 @@ export function chartSeries(sessions: Session[]) {
   const series = new Map<ExerciseId, { x: number; y: number; date: string; weights: number[] }[]>()
   for (const { date, exercises } of sessions) {
     for (const { id, weights } of exercises) {
+      if (id === 'cardio' || !weights.length) continue
       const points = series.get(id) ?? []
       points.push({ x: dateNumber(date), y: Math.max(...weights), date, weights })
       series.set(id, points)
